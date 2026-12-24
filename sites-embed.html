@@ -5,75 +5,92 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>main portal</title>
     <style>
-      html, body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        background: #050607;
-      }
-      iframe {
-        display: block;
-        width: 100%;
-        height: 100%;
-        border: 0;
-        background: #050607;
-      }
-      .fallback {
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        color: #8c93a3;
-        font: 12px/1.5 system-ui, sans-serif;
-        background: #050607;
-        transition: opacity 0.2s ease;
-      }
-      .fallback.is-hidden {
-        opacity: 0;
-        pointer-events: none;
-      }
-      .dots {
-        display: flex;
-        gap: 6px;
-        justify-content: center;
-        margin-bottom: 10px;
-      }
-      .dots i {
-        width: 7px;
-        height: 7px;
-        border-radius: 2px;
-        background: #62c8ff;
-        animation: pulse 1s ease-in-out infinite;
-      }
-      .dots i:nth-child(2) { background: #9fe870; animation-delay: 0.14s; }
-      .dots i:nth-child(3) { background: #cba6f7; animation-delay: 0.28s; }
-      @keyframes pulse {
-        50% { opacity: 0.3; transform: translateY(-3px); }
-      }
+      html, body { margin: 0; min-height: 100%; background: #020305; }
+      body { display: grid; place-items: center; color: #a0a7b0; font: 12px/1.5 ui-monospace, monospace; }
+      .boot { display: grid; justify-items: center; gap: 12px; padding: 40px 20px; text-align: center; }
+      .dots { display: flex; gap: 6px; }
+      .dots i { width: 8px; height: 8px; border-radius: 2px; background: #62c8ff; animation: b 1s ease-in-out infinite; }
+      .dots i:nth-child(2) { background: #9fe870; animation-delay: .12s; }
+      .dots i:nth-child(3) { background: #cba6f7; animation-delay: .24s; }
+      @keyframes b { 50% { opacity: .3; transform: translateY(-4px); } }
+      a { color: #62c8ff; }
     </style>
   </head>
   <body>
-    <div class="fallback" id="loading">
-      <div>
-        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div>loading portal…</div>
-      </div>
+    <div class="boot" id="boot">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div id="msg">fetching portal from github…</div>
     </div>
-    <iframe
-      id="portal-frame"
-      src="https://main-portal.bucknbill-mc.workers.dev/"
-      title="main portal"
-      allow="fullscreen; clipboard-write"
-      referrerpolicy="no-referrer"
-    ></iframe>
     <script>
-      const frame = document.getElementById("portal-frame");
-      const loading = document.getElementById("loading");
-      const hide = () => loading.classList.add("is-hidden");
-      frame.addEventListener("load", hide, { once: true });
-      setTimeout(hide, 5000);
+      /*
+       * main portal — Google Sites embed (GitHub raw -> in-memory blob mount).
+       * No backend source code or credentials live in the GitHub repo.
+       */
+      (async () => {
+        const USER = "robloxgameracc64-spec";
+        const REPO = "main-portal-embed";
+        const BRANCH = "main";
+        const RAW = `https://raw.githubusercontent.com/${USER}/${REPO}/${BRANCH}/site/`;
+        const API_BASE = "https://main-portal.bucknbill-mc.workers.dev";
+        const msg = document.getElementById("msg");
+
+        const fetchText = async (p) => {
+          const r = await fetch(RAW + p + "?t=" + Date.now(), { cache: "no-store" });
+          if (!r.ok) throw new Error(p + " HTTP " + r.status);
+          return r.text();
+        };
+        const fetchBlobUrl = async (p, mime) => {
+          const r = await fetch(RAW + p, { cache: "no-cache" });
+          if (!r.ok) throw new Error(p + " HTTP " + r.status);
+          const buf = await r.arrayBuffer();
+          return URL.createObjectURL(new Blob([buf], { type: mime }));
+        };
+
+        try {
+          const html = await fetchText("index.html");
+          const jsMatch = html.match(/src="\/(assets\/[^"]+\.js)"/);
+          const cssMatch = html.match(/href="\/(assets\/[^"]+\.css)"/);
+          if (!jsMatch || !cssMatch) throw new Error("Could not find built asset paths");
+
+          const [cssRaw, jsRaw, geistUrl, pixelUrl] = await Promise.all([
+            fetchText(cssMatch[1]),
+            fetchText(jsMatch[1]),
+            fetchBlobUrl("fonts/geist-latin.woff2", "font/woff2"),
+            fetchBlobUrl("fonts/minecraftia.woff", "font/woff"),
+          ]);
+
+          const cssInlined = cssRaw
+            .replace(/\/fonts\/geist-latin\.woff2/g, geistUrl)
+            .replace(/\/fonts\/minecraftia\.woff/g, pixelUrl);
+          const jsBlobUrl = URL.createObjectURL(new Blob([jsRaw], { type: "text/javascript" }));
+
+          const page = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>main portal</title>
+    <style>${cssInlined}</style>
+    <script>
+      window.__PORTAL_API_BASE__ = ${JSON.stringify(API_BASE)};
+      window.__PORTAL_EMBED__ = true;
+    <\/script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="${jsBlobUrl}"><\/script>
+  </body>
+</html>`;
+
+          document.open();
+          document.write(page);
+          document.close();
+        } catch (err) {
+          msg.innerHTML =
+            "could not load portal (" + String(err.message || err) + "). " +
+            '<a href="' + API_BASE + '" target="_blank" rel="noopener">open directly</a>';
+        }
+      })();
     </script>
   </body>
 </html>
