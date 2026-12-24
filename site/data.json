@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T01:58:14.517Z",
+  "generatedAt": "2026-12-24T02:45:42.734Z",
   "announcements": [
     {
       "id": 1,
@@ -89,9 +89,9 @@
       "state": "active",
       "resultsVisibility": "live",
       "startsAt": "2026-12-20T00:00:00Z",
-      "endsAt": "2027-01-31T23:59:59Z",
+      "endsAt": "2027-01-31T23:59:59.000Z",
       "createdAt": "2026-12-24T01:31:08Z",
-      "updatedAt": "2026-12-24T01:31:08Z",
+      "updatedAt": "2026-12-24T02:44:58Z",
       "hasVoted": false,
       "votedChoiceId": null,
       "canViewResults": true,
@@ -133,11 +133,11 @@
       "id": 2,
       "alias": "World History",
       "name": "Quasar / Thermotherapy",
-      "description": "Ad-free front-end shell for games, music, utilities, and tools, mirrored cleanly with a lightweight Google Sites loader.",
+      "description": "Ad-free front-end shell for games, music, utilities, and tools, mirrored cleanly with a lightweight Google Sites loader.\n(ported by me andd proxy no worky because i have no domain for the service manager)",
       "accent": "mauve",
       "sortOrder": 1,
       "createdAt": "2026-12-24T01:31:08Z",
-      "updatedAt": "2026-12-24T01:31:08Z"
+      "updatedAt": "2026-12-24T02:15:24Z"
     }
   ],
   "suggestions": []
